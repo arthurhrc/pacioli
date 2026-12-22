@@ -36,7 +36,10 @@ contract Fabrica {
     }
 
     function endereco(bytes32 pedido) public view returns (address) {
-        return address(uint160(uint256(keccak256(abi.encodePacked(bytes1(0xff), address(this), pedido, HASH_DO_DEPOSITO)))));
+        return
+            address(
+                uint160(uint256(keccak256(abi.encodePacked(bytes1(0xff), address(this), pedido, HASH_DO_DEPOSITO))))
+            );
     }
 
     /// @return valor o saldo levado ao cofre; zero se não havia nada.

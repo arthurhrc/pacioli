@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -56,6 +57,8 @@ func Postgres() (url string, parar func(), err error) {
 	return url, func() { _ = s.Stop(); _ = os.RemoveAll(pasta) }, nil
 }
 
+var aoSair []func()
+
 // Rodar sobe o banco em volta dos testes de um pacote.
 func Rodar(m *testing.M, url *string) {
 	u, parar, err := Postgres()
@@ -66,6 +69,9 @@ func Rodar(m *testing.M, url *string) {
 	*url = u
 	codigo := m.Run()
 	parar()
+	for _, f := range aoSair {
+		f()
+	}
 	os.Exit(codigo)
 }
 
@@ -153,20 +159,32 @@ func NovoAnvil(t *testing.T) *Anvil {
 	return a
 }
 
+// compilados gera os contratos em uma pasta do próprio processo. Reaproveitar
+// contratos/out deixaria um artefato velho passar por atual.
+var compilados = sync.OnceValues(func() (string, error) {
+	_, aqui, _, _ := runtime.Caller(0)
+	pasta, err := os.MkdirTemp("", "lastro-contratos-")
+	if err != nil {
+		return "", err
+	}
+	aoSair = append(aoSair, func() { _ = os.RemoveAll(pasta) })
+	saida, err := exec.Command("forge", "build", "--root", filepath.Join(filepath.Dir(aqui), "..", "..", "contratos"),
+		"--skip", "test", "--out", filepath.Join(pasta, "out"), "--cache-path", filepath.Join(pasta, "cache")).CombinedOutput()
+	if err != nil {
+		return "", fmt.Errorf("forge build: %w\n%s", err, saida)
+	}
+	return filepath.Join(pasta, "out"), nil
+})
+
 func palavra(n *big.Int) []byte { return n.FillBytes(make([]byte, 32)) }
 
 func (a *Anvil) publicar(contrato string, args ...[]byte) rede.Endereco {
 	a.t.Helper()
-	_, aqui, _, _ := runtime.Caller(0)
-	pasta := filepath.Join(filepath.Dir(aqui), "..", "..", "contratos")
-	arquivo := filepath.Join(pasta, "out", contrato+".sol", contrato+".json")
-	if _, err := os.Stat(arquivo); err != nil {
-		cmd := exec.Command("forge", "build", "--root", pasta)
-		if saida, err := cmd.CombinedOutput(); err != nil {
-			a.t.Fatalf("forge build: %v\n%s", err, saida)
-		}
+	pasta, err := compilados()
+	if err != nil {
+		a.t.Fatal(err)
 	}
-	conteudo, err := os.ReadFile(arquivo)
+	conteudo, err := os.ReadFile(filepath.Join(pasta, contrato+".sol", contrato+".json"))
 	if err != nil {
 		a.t.Fatal(err)
 	}
