@@ -1,4 +1,4 @@
-# Lastro
+# Pacioli
 
 Receber e pagar em stablecoin sem creditar o que a rede pode desfazer e sem pagar duas vezes.
 
@@ -15,7 +15,7 @@ As duas valem com reorganização, nó que mente, evento repetido, resposta perd
 
 ## Etapas
 
-- [x] 1. Loja ingênua perde dinheiro em uma reorganização real no Anvil, e o Lastro não.
+- [x] 1. Loja ingênua perde dinheiro em uma reorganização real no Anvil, e o Pacioli não.
 - [x] 2. Livro-razão imutável, estados, API e morte do processo no meio do trabalho.
 - [x] 3. Contratos de depósito com testes de invariante.
 - [x] 4. Nó hostil e busca da menor falha.
@@ -28,11 +28,11 @@ As duas valem com reorganização, nó que mente, evento repetido, resposta perd
 - **Só o hash identifica um bloco.** O número continua igual depois de uma troca.
 - **Definitivo exige duas fontes:** o `finalized` do nó e um mínimo de confirmações. A exploração mostrou que, sem o mínimo, bastam duas falhas para creditar dinheiro que some.
 - **O livro só cresce.** Estorno é lançamento novo. O banco recusa alteração e transação que não soma zero.
-- **Se a rede desfizer algo definitivo, o Lastro para** e chama uma pessoa.
+- **Se a rede desfizer algo definitivo, o Pacioli para** e chama uma pessoa.
 
 ## Etapa 6: saída de dinheiro
 
-O [FireFly Transaction Manager](https://github.com/hyperledger/firefly-transaction-manager) (Go, Apache 2.0) já grava os nonces antes de enviar e reenvia com o mesmo nonce. A documentação dele não descreve substituição por taxa maior, volta de confirmado para pendente nem teste com injeção de falhas. O Lastro não pretende substituí-lo: o que acrescenta é a trava no contrato, a ligação com o livro-razão e a prova sob falhas.
+O [FireFly Transaction Manager](https://github.com/hyperledger/firefly-transaction-manager) (Go, Apache 2.0) já grava os nonces antes de enviar e reenvia com o mesmo nonce. A documentação dele não descreve substituição por taxa maior, volta de confirmado para pendente nem teste com injeção de falhas. O Pacioli não pretende substituí-lo: o que acrescenta é a trava no contrato, a ligação com o livro-razão e a prova sob falhas.
 
 - **O contrato é a última trava.** Os depósitos são coletados para um `Cofre` que guarda o estado de cada pagamento. `pagar(id, ...)` e `cancelar(id)` só funcionam uma vez por id e se excluem. Errar o nonce custa gás, não dinheiro.
 - **O fim vem da rede.** Só um evento `Pago` ou `Cancelado`, provado contra o cabeçalho e já definitivo, encerra o pagamento no livro. Resposta de envio nunca decide nada.
@@ -46,9 +46,9 @@ O [FireFly Transaction Manager](https://github.com/hyperledger/firefly-transacti
 ## Limites
 
 - Só rede local e rede de testes. Nada de custódia nem dinheiro real.
-- A prova liga os eventos ao cabeçalho, não o cabeçalho ao consenso. Um nó que inventa uma cadeia inteira engana o Lastro; contra isso, use nó próprio.
+- A prova liga os eventos ao cabeçalho, não o cabeçalho ao consenso. Um nó que inventa uma cadeia inteira engana o Pacioli; contra isso, use nó próprio.
 - Redes cujo recibo tem campos próprios, como as derivadas do OP Stack nos depósitos, ainda não são suportadas.
 
 ## Nome
 
-Em 22/12/2026 não encontrei produto de pagamentos ou de blockchain chamado Lastro. No GitHub há repositórios pequenos com o nome, de outras áreas, e o usuário `lastro` já existe. Não consultei o INPI. Para um projeto aberto em `arthurhrc/lastro`, o nome serve.
+Homenagem a Luca Pacioli, que descreveu as partidas dobradas em 1494. O README conta o porquê. O nome é comum em projetos de contabilidade, então vale consultar o INPI antes de qualquer uso comercial.

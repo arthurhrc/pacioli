@@ -11,7 +11,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/arthurhrc/lastro/internal/rede"
+	"github.com/arthurhrc/pacioli/internal/rede"
 )
 
 type Falha string

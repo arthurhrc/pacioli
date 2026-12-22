@@ -1,10 +1,10 @@
-# Lastro
+# Pacioli
 
 Recebe stablecoin sem creditar dinheiro que a rede ainda pode desfazer, e paga sem pagar duas vezes.
 
-Uma blockchain às vezes troca os últimos blocos por outros. Um pagamento que já tinha confirmações some, e quem creditou na hora entregou o produto de graça. O Lastro acompanha a rede, estorna o que sumiu e só dá por definitivo o que não volta mais.
+Uma blockchain às vezes troca os últimos blocos por outros. Um pagamento que já tinha confirmações some, e quem creditou na hora entregou o produto de graça. O Pacioli acompanha a rede, estorna o que sumiu e só dá por definitivo o que não volta mais.
 
-Na hora de pagar, o risco se inverte: o nó não responde, o sistema tenta de novo e o dinheiro sai em dobro. O Lastro pode repetir o envio quantas vezes precisar, porque o contrato aceita cada pagamento uma vez só.
+Na hora de pagar, o risco se inverte: o nó não responde, o sistema tenta de novo e o dinheiro sai em dobro. O Pacioli pode repetir o envio quantas vezes precisar, porque o contrato aceita cada pagamento uma vez só.
 
 > Projeto de estudo, para rede local e de testes. Não use com dinheiro real: a chave do operador fica em memória e os contratos não passaram por auditoria.
 
@@ -25,17 +25,23 @@ Na hora de pagar, o risco se inverte: o nó não responde, o sistema tenta de no
 
 Para comparar, um pagador ingênuo, que pega o próximo nonce e tenta de novo quando dá erro, paga em dobro com uma única resposta perdida.
 
+## Por que Pacioli
+
+Luca Pacioli (c. 1447-1517) foi um frade e matemático italiano. Em 1494 ele publicou, em Veneza, uma das primeiras descrições impressas das partidas dobradas, o método que os mercadores da cidade usavam para que nenhum valor aparecesse ou sumisse sem explicação.
+
+Este projeto aplica a mesma regra a uma rede que muda de ideia. Quando um bloco é desfeito, o crédito vira estorno, e nada é apagado.
+
 ## Rodar
 
 Precisa de Go e do [Foundry](https://getfoundry.sh). O PostgreSQL dos testes é baixado na primeira vez.
 
 ```sh
 go test ./...                                              # inclui Anvil e PostgreSQL de verdade
-LASTRO_FALHAS=2 go test ./internal/vigia ./internal/pagador -run NoHostil -v   # combina duas falhas, leva minutos
+PACIOLI_FALHAS=2 go test ./internal/vigia ./internal/pagador -run NoHostil -v   # combina duas falhas, leva minutos
 cd contratos && forge test
 ```
 
-A página em `site/` mostra a ideia no navegador e está em https://lastro-demo-one.vercel.app.
+A página em `site/` mostra a ideia no navegador e está em https://pacioli-demo.vercel.app.
 
 ### O serviço
 
@@ -86,7 +92,7 @@ Se a rede desfizer algo já definitivo, ou mostrar uma saída que o livro não m
 
 ## Limites
 
-- A prova liga os eventos ao cabeçalho, não o cabeçalho ao consenso. Um nó que inventa uma cadeia inteira engana o Lastro. Use um nó próprio.
+- A prova liga os eventos ao cabeçalho, não o cabeçalho ao consenso. Um nó que inventa uma cadeia inteira engana o Pacioli. Use um nó próprio.
 - O nó precisa oferecer `eth_getBlockReceipts`.
 - Redes com recibos de formato próprio, como os depósitos do OP Stack, não são suportadas.
 - O operador do `Cofre` é fixo. Perder a chave dele prende o saldo.

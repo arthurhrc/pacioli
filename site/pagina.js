@@ -53,7 +53,7 @@ function balanca(id, creditado, pendente, texto) {
 
 function desenharLivro() {
   const nomes = { visto: 'Visto, a confirmar', estorno: 'Estorno', definitivo: 'Definitivo' };
-  const linhas = s.lastro.livro.slice(-8).reverse().map((l) => {
+  const linhas = s.pacioli.livro.slice(-8).reverse().map((l) => {
     const tr = el('tr', l.tipo);
     tr.append(el('td', '', nomes[l.tipo]), el('td', '', `#${l.bloco}`), el('td', 'hash', l.hash.slice(0, 4)), el('td', 'valor', String(l.valor)));
     return tr;
@@ -78,7 +78,7 @@ function desenhar() {
   desenharRede();
   const espera = aConfirmar(s);
   balanca('ingenua', s.ingenua, 0, 'As contas batem.');
-  balanca('lastro', s.lastro.definitivo, espera, espera ? `${espera} esperando a rede firmar.` : 'As contas batem.');
+  balanca('pacioli', s.pacioli.definitivo, espera, espera ? `${espera} esperando a rede firmar.` : 'As contas batem.');
   desenharLivro();
   $('aviso').textContent = aviso();
 }

@@ -11,8 +11,8 @@ import (
 	"math"
 	"time"
 
-	"github.com/arthurhrc/lastro/internal/livro"
-	"github.com/arthurhrc/lastro/internal/rede"
+	"github.com/arthurhrc/pacioli/internal/livro"
+	"github.com/arthurhrc/pacioli/internal/rede"
 )
 
 type Pagador struct {

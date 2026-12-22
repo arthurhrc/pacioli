@@ -4,10 +4,10 @@ import (
 	"math/big"
 	"testing"
 
-	"github.com/arthurhrc/lastro/internal/apoio"
-	"github.com/arthurhrc/lastro/internal/ingenua"
-	"github.com/arthurhrc/lastro/internal/livro"
-	"github.com/arthurhrc/lastro/internal/rede"
+	"github.com/arthurhrc/pacioli/internal/apoio"
+	"github.com/arthurhrc/pacioli/internal/ingenua"
+	"github.com/arthurhrc/pacioli/internal/livro"
+	"github.com/arthurhrc/pacioli/internal/rede"
 )
 
 var urlBD string
@@ -17,7 +17,7 @@ func TestMain(m *testing.M) { apoio.Rodar(m, &urlBD) }
 type cenario struct {
 	t        *testing.T
 	rede     *apoio.Anvil
-	lastro   *Vigia
+	pacioli  *Vigia
 	ingenua  *ingenua.Loja
 	endereco rede.Endereco
 }
@@ -35,14 +35,14 @@ func novoCenario(t *testing.T) *cenario {
 	a.Minerar(3)
 	return &cenario{
 		t: t, rede: a, endereco: e,
-		lastro:  &Vigia{No: a, Livro: l, Token: a.Token, MinConfirmacoes: 5},
+		pacioli: &Vigia{No: a, Livro: l, Token: a.Token, MinConfirmacoes: 5},
 		ingenua: &ingenua.Loja{No: a, Token: a.Token, Recebe: e},
 	}
 }
 
 func (c *cenario) passo() {
 	c.t.Helper()
-	if err := c.lastro.Passo(c.t.Context()); err != nil {
+	if err := c.pacioli.Passo(c.t.Context()); err != nil {
 		c.t.Fatal(err)
 	}
 	if err := c.ingenua.Passo(c.t.Context()); err != nil {
@@ -53,7 +53,7 @@ func (c *cenario) passo() {
 func (c *cenario) conferir(quando string, ingenua, aConfirmar, creditado int64) *livro.Pedido {
 	c.t.Helper()
 	i, _ := c.ingenua.Creditado(c.t.Context())
-	p, err := c.lastro.Livro.Pedido(c.t.Context(), "A1")
+	p, err := c.pacioli.Livro.Pedido(c.t.Context(), "A1")
 	if err != nil {
 		c.t.Fatal(err)
 	}
@@ -65,7 +65,7 @@ func (c *cenario) conferir(quando string, ingenua, aConfirmar, creditado int64) 
 }
 
 // O motivo do projeto: o pagamento some, a ingênua fica com um crédito sem
-// dinheiro e o Lastro estorna.
+// dinheiro e o Pacioli estorna.
 func TestReorganizacaoApagaPagamento(t *testing.T) {
 	c := novoCenario(t)
 	c.rede.Pagar(c.endereco, 100)

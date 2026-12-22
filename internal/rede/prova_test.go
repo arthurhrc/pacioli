@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/arthurhrc/lastro/internal/apoio"
-	"github.com/arthurhrc/lastro/internal/rede"
+	"github.com/arthurhrc/pacioli/internal/apoio"
+	"github.com/arthurhrc/pacioli/internal/rede"
 )
 
 func TestRaizVazia(t *testing.T) {

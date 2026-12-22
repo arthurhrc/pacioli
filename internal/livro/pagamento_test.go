@@ -6,8 +6,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/arthurhrc/lastro/internal/livro"
-	"github.com/arthurhrc/lastro/internal/rede"
+	"github.com/arthurhrc/pacioli/internal/livro"
+	"github.com/arthurhrc/pacioli/internal/rede"
 )
 
 var ana = rede.Endereco{0xa4}

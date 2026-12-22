@@ -8,8 +8,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/arthurhrc/lastro/internal/livro"
-	"github.com/arthurhrc/lastro/internal/rede"
+	"github.com/arthurhrc/pacioli/internal/livro"
+	"github.com/arthurhrc/pacioli/internal/rede"
 )
 
 // ErrNo indica uma resposta que não combina com as anteriores. É esperado

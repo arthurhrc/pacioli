@@ -7,7 +7,7 @@ import (
 	"math/big"
 	"time"
 
-	"github.com/arthurhrc/lastro/internal/rede"
+	"github.com/arthurhrc/pacioli/internal/rede"
 	"github.com/jackc/pgx/v5"
 )
 

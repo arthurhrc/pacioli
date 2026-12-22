@@ -1,5 +1,5 @@
-*
-!site
-!vercel.json
-site/*.test.js
-site/package.json
+/*
+!/site
+!/vercel.json
+/site/*.test.js
+/site/package.json

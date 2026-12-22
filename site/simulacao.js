@@ -10,7 +10,7 @@ const hash = () => {
 };
 
 export function nova() {
-  const s = { cadeia: [], abandonados: [], ingenua: 0, lastro: { definitivo: 0, vistos: [], livro: [] }, lidos: 0, aviso: null };
+  const s = { cadeia: [], abandonados: [], ingenua: 0, pacioli: { definitivo: 0, vistos: [], livro: [] }, lidos: 0, aviso: null };
   minerar(s, 0);
   return s;
 }
@@ -18,7 +18,7 @@ export function nova() {
 const novoBloco = (s, pagos) => ({ numero: s.cadeia.length, hash: hash(), pagos });
 
 export const naRede = (s) => s.cadeia.reduce((t, b) => t + b.pagos * VALOR, 0);
-export const aConfirmar = (s) => s.lastro.vistos.reduce((t, v) => t + v.valor, 0);
+export const aConfirmar = (s) => s.pacioli.vistos.reduce((t, v) => t + v.valor, 0);
 
 export function minerar(s, pagos = 0) {
   s.cadeia.push(novoBloco(s, pagos));
@@ -42,8 +42,8 @@ function acompanhar(s) {
   // Ingênua: olha só números de bloco que ainda não viu e credita na hora.
   for (; s.lidos < s.cadeia.length; s.lidos += 1) s.ingenua += s.cadeia[s.lidos].pagos * VALOR;
 
-  // Lastro: estorna o que não está mais na cadeia, anota o novo e só credita com profundidade.
-  const l = s.lastro;
+  // Pacioli: estorna o que não está mais na cadeia, anota o novo e só credita com profundidade.
+  const l = s.pacioli;
   const atuais = new Set(s.cadeia.map((b) => b.hash));
   const conhecidos = new Set(l.livro.map((x) => x.hash));
   for (const v of l.vistos.filter((x) => !atuais.has(x.hash))) l.livro.push({ tipo: 'estorno', valor: -v.valor, hash: v.hash, bloco: v.bloco });

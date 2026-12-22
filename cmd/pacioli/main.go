@@ -1,4 +1,4 @@
-// Lastro acompanha uma rede de teste, credita pedidos pagos em stablecoin e paga
+// Pacioli acompanha uma rede de teste, credita pedidos pagos em stablecoin e paga
 // a partir desse saldo.
 package main
 
@@ -15,10 +15,10 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/arthurhrc/lastro/internal/livro"
-	"github.com/arthurhrc/lastro/internal/pagador"
-	"github.com/arthurhrc/lastro/internal/rede"
-	"github.com/arthurhrc/lastro/internal/vigia"
+	"github.com/arthurhrc/pacioli/internal/livro"
+	"github.com/arthurhrc/pacioli/internal/pagador"
+	"github.com/arthurhrc/pacioli/internal/rede"
+	"github.com/arthurhrc/pacioli/internal/vigia"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -26,7 +26,7 @@ func main() {
 	ctx, parar := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer parar()
 	if err := rodar(ctx); err != nil {
-		slog.Error("o Lastro parou", "erro", err)
+		slog.Error("o Pacioli parou", "erro", err)
 		os.Exit(1)
 	}
 }

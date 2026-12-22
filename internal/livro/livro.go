@@ -12,7 +12,7 @@ import (
 	"fmt"
 	"math/big"
 
-	"github.com/arthurhrc/lastro/internal/rede"
+	"github.com/arthurhrc/pacioli/internal/rede"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -40,7 +40,7 @@ func Novo(bd *pgxpool.Pool) *Livro { return &Livro{bd: bd} }
 // Abrir cria o esquema, se ainda não existe.
 func Abrir(ctx context.Context, bd *pgxpool.Pool) (*Livro, error) {
 	err := pgx.BeginFunc(ctx, bd, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtext('lastro:esquema'))`); err != nil {
+		if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtext('pacioli:esquema'))`); err != nil {
 			return err
 		}
 		_, err := tx.Exec(ctx, esquema)
@@ -56,7 +56,7 @@ func (l *Livro) gravar(ctx context.Context, f func(pgx.Tx) error) error {
 		return err
 	}
 	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
-	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtext(current_schema() || ':lastro'))`); err != nil {
+	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtext(current_schema() || ':pacioli'))`); err != nil {
 		return err
 	}
 	if err := f(tx); err != nil {

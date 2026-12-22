@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/arthurhrc/lastro/internal/apoio"
-	"github.com/arthurhrc/lastro/internal/livro"
-	"github.com/arthurhrc/lastro/internal/rede"
-	"github.com/arthurhrc/lastro/internal/vigia"
+	"github.com/arthurhrc/pacioli/internal/apoio"
+	"github.com/arthurhrc/pacioli/internal/livro"
+	"github.com/arthurhrc/pacioli/internal/rede"
+	"github.com/arthurhrc/pacioli/internal/vigia"
 )
 
 var ana = rede.Endereco{0xa4, 0xa}

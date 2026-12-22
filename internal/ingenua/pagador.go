@@ -3,7 +3,7 @@ package ingenua
 import (
 	"context"
 
-	"github.com/arthurhrc/lastro/internal/rede"
+	"github.com/arthurhrc/pacioli/internal/rede"
 )
 
 // Pagador é o laço que todo mundo escreve primeiro: pega o próximo nonce,

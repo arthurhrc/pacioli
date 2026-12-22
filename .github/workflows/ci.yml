@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 env:
-  LASTRO_TESTE_BD: postgres://postgres:postgres@127.0.0.1:5432/postgres?sslmode=disable
+  PACIOLI_TESTE_BD: postgres://postgres:postgres@127.0.0.1:5432/postgres?sslmode=disable
 jobs:
   contratos:
     runs-on: ubuntu-latest
@@ -53,4 +53,4 @@ jobs:
           sudo systemctl restart postgresql
       - name: todas as combinações de duas falhas
         run: go test ./internal/vigia ./internal/pagador -run NoHostil -v -timeout 40m
-        env: { LASTRO_FALHAS: "2" }
+        env: { PACIOLI_FALHAS: "2" }

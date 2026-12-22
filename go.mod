@@ -1,4 +1,4 @@
-module github.com/arthurhrc/lastro
+module github.com/arthurhrc/pacioli
 
 go 1.26.0
 

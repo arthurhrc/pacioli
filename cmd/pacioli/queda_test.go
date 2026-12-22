@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/arthurhrc/lastro/internal/apoio"
-	"github.com/arthurhrc/lastro/internal/livro"
-	"github.com/arthurhrc/lastro/internal/rede"
+	"github.com/arthurhrc/pacioli/internal/apoio"
+	"github.com/arthurhrc/pacioli/internal/livro"
+	"github.com/arthurhrc/pacioli/internal/rede"
 )
 
 var urlBD string
@@ -26,7 +26,7 @@ func TestMain(m *testing.M) { apoio.Rodar(m, &urlBD) }
 func TestMorteDoProcesso(t *testing.T) {
 	a := apoio.NovoAnvil(t)
 	_, bd := apoio.Livro(t, urlBD)
-	exe := filepath.Join(t.TempDir(), "lastro.exe")
+	exe := filepath.Join(t.TempDir(), "pacioli.exe")
 	if saida, err := exec.Command("go", "build", "-o", exe, ".").CombinedOutput(); err != nil {
 		t.Fatalf("%v\n%s", err, saida)
 	}

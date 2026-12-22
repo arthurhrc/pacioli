@@ -9,13 +9,13 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/arthurhrc/lastro/internal/apoio"
-	"github.com/arthurhrc/lastro/internal/hostil"
-	"github.com/arthurhrc/lastro/internal/ingenua"
+	"github.com/arthurhrc/pacioli/internal/apoio"
+	"github.com/arthurhrc/pacioli/internal/hostil"
+	"github.com/arthurhrc/pacioli/internal/ingenua"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func montarLastro(bd *pgxpool.Pool, estragar func(*Vigia)) hostil.Montar {
+func montarPacioli(bd *pgxpool.Pool, estragar func(*Vigia)) hostil.Montar {
 	return func(ctx context.Context, r *hostil.Rede) (hostil.Sistema, error) {
 		l, err := apoio.LivroZerado(ctx, bd, hostil.Destino)
 		if err != nil {
@@ -35,7 +35,7 @@ func explorar(t *testing.T, falhas int, estragar func(*Vigia), basta func(*hosti
 	trabalhadores := make([]hostil.Montar, runtime.NumCPU())
 	for i := range trabalhadores {
 		_, bd := apoio.Livro(t, urlBD)
-		trabalhadores[i] = montarLastro(bd, estragar)
+		trabalhadores[i] = montarPacioli(bd, estragar)
 	}
 	x, err := hostil.Explorar(t.Context(), hostil.Entrada, trabalhadores, falhas, basta)
 	if err != nil {
@@ -48,10 +48,10 @@ func explorar(t *testing.T, falhas int, estragar func(*Vigia), basta func(*hosti
 	return x
 }
 
-func TestNoHostilNaoEnganaOLastro(t *testing.T) {
+func TestNoHostilNaoEnganaOPacioli(t *testing.T) {
 	// Uma falha por vez cabe em qualquer máquina. O CI combina duas.
 	falhas := 1
-	if n, err := strconv.Atoi(os.Getenv("LASTRO_FALHAS")); err == nil {
+	if n, err := strconv.Atoi(os.Getenv("PACIOLI_FALHAS")); err == nil {
 		falhas = n
 	}
 	x := explorar(t, falhas, func(*Vigia) {}, nil)

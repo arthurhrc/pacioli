@@ -1,4 +1,4 @@
-/* Lastro é o peso que equilibra. Cada loja é uma balança: crédito de um lado, dinheiro na rede do outro. */
+/* Cada loja é uma balança: crédito de um lado, dinheiro na rede do outro. */
 @font-face { font-family: 'Familjen Grotesk'; src: url('familjen-grotesk.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
 :root { color-scheme: light; --mata: #0b3b2e; --mata-2: #14513f; --moeda: #ffd23f; --alarme: #ff8a75; --papel: #fff; --tinta: #10231c; --apoio: #4d625a; --linha: #cfdad5; }
 * { box-sizing: border-box; margin: 0; }

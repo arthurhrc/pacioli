@@ -1,4 +1,4 @@
-// Package ingenua é a loja que o Lastro existe para substituir: lê os blocos
+// Package ingenua é a loja que o Pacioli existe para substituir: lê os blocos
 // novos, credita na hora e nunca olha para trás.
 package ingenua
 
@@ -6,7 +6,7 @@ import (
 	"context"
 	"math/big"
 
-	"github.com/arthurhrc/lastro/internal/rede"
+	"github.com/arthurhrc/pacioli/internal/rede"
 )
 
 type Loja struct {

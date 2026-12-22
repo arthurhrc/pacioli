@@ -5,7 +5,7 @@ create table if not exists pedido (
   criado_em timestamptz not null default now()
 );
 
--- A cadeia que o Lastro considera atual. Só esta tabela perde linhas.
+-- A cadeia que o Pacioli considera atual. Só esta tabela perde linhas.
 create table if not exists bloco (
   numero bigint primary key,
   hash   bytea not null unique,

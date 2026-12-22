@@ -47,7 +47,7 @@ func lerHex(s string) ([]byte, error) {
 	return hex.DecodeString(resto)
 }
 
-// Bloco traz só o que o Lastro usa do cabeçalho.
+// Bloco traz só o que o Pacioli usa do cabeçalho.
 type Bloco struct {
 	Numero      uint64
 	Hash, Pai   Hash

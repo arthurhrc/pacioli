@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/arthurhrc/lastro/internal/apoio"
-	"github.com/arthurhrc/lastro/internal/hostil"
-	"github.com/arthurhrc/lastro/internal/ingenua"
-	"github.com/arthurhrc/lastro/internal/vigia"
+	"github.com/arthurhrc/pacioli/internal/apoio"
+	"github.com/arthurhrc/pacioli/internal/hostil"
+	"github.com/arthurhrc/pacioli/internal/ingenua"
+	"github.com/arthurhrc/pacioli/internal/vigia"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -86,7 +86,7 @@ func explorar(t *testing.T, falhas int, estragar func(*Pagador, *hostil.Rede), b
 
 func TestNoHostilNaoFazPagarErrado(t *testing.T) {
 	falhas := 1
-	if n, err := strconv.Atoi(os.Getenv("LASTRO_FALHAS")); err == nil {
+	if n, err := strconv.Atoi(os.Getenv("PACIOLI_FALHAS")); err == nil {
 		falhas = n
 	}
 	x := explorar(t, falhas, func(*Pagador, *hostil.Rede) {}, nil)

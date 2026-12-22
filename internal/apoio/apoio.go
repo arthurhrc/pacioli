@@ -20,8 +20,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/arthurhrc/lastro/internal/livro"
-	"github.com/arthurhrc/lastro/internal/rede"
+	"github.com/arthurhrc/pacioli/internal/livro"
+	"github.com/arthurhrc/pacioli/internal/rede"
 	pg "github.com/fergusstrange/embedded-postgres"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -36,13 +36,13 @@ func Porta() int {
 	return l.Addr().(*net.TCPAddr).Port
 }
 
-// Postgres devolve um endereço de conexão. LASTRO_TESTE_BD usa um servidor que
+// Postgres devolve um endereço de conexão. PACIOLI_TESTE_BD usa um servidor que
 // já existe; sem ela, sobe um servidor temporário.
 func Postgres() (url string, parar func(), err error) {
-	if url := os.Getenv("LASTRO_TESTE_BD"); url != "" {
+	if url := os.Getenv("PACIOLI_TESTE_BD"); url != "" {
 		return url, func() {}, nil
 	}
-	pasta, err := os.MkdirTemp("", "lastro-pg-")
+	pasta, err := os.MkdirTemp("", "pacioli-pg-")
 	if err != nil {
 		return "", nil, err
 	}
@@ -181,7 +181,7 @@ func NovoAnvil(t *testing.T) *Anvil {
 // contratos/out deixaria um artefato velho passar por atual.
 var compilados = sync.OnceValues(func() (string, error) {
 	_, aqui, _, _ := runtime.Caller(0)
-	pasta, err := os.MkdirTemp("", "lastro-contratos-")
+	pasta, err := os.MkdirTemp("", "pacioli-contratos-")
 	if err != nil {
 		return "", err
 	}
