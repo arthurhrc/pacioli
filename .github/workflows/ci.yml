@@ -4,6 +4,8 @@ on:
   pull_request:
 permissions:
   contents: read
+env:
+  LASTRO_TESTE_BD: postgres://postgres:postgres@127.0.0.1:5432/postgres?sslmode=disable
 jobs:
   contratos:
     runs-on: ubuntu-latest
@@ -22,6 +24,11 @@ jobs:
         with: { version: v1.7.1 }
       - uses: actions/setup-go@v5
         with: { go-version-file: go.mod }
+      - name: PostgreSQL que já vem na máquina
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -c "alter user postgres password 'postgres'" -c "alter system set fsync = off" -c "alter system set max_connections = 300"
+          sudo systemctl restart postgresql
       - run: test -z "$(gofmt -l .)"
       - run: go vet ./...
       - run: go test -race ./...
@@ -39,6 +46,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with: { go-version-file: go.mod }
+      - name: PostgreSQL que já vem na máquina
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -c "alter user postgres password 'postgres'" -c "alter system set fsync = off" -c "alter system set max_connections = 300"
+          sudo systemctl restart postgresql
       - name: todas as combinações de duas falhas
         run: go test ./internal/vigia ./internal/pagador -run NoHostil -v -timeout 40m
         env: { LASTRO_FALHAS: "2" }
