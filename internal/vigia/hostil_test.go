@@ -24,9 +24,9 @@ func montarLastro(bd *pgxpool.Pool, estragar func(*Vigia)) hostil.Montar {
 		l.Interromper = r.Commit
 		v := &Vigia{No: r, Livro: l, Token: hostil.Token, MinConfirmacoes: 3}
 		estragar(v)
-		return hostil.Sistema{Passo: v.Passo, Creditado: func(ctx context.Context) (*big.Int, error) {
+		return hostil.Sistema{Passo: v.Passo, Conferir: hostil.ConferirCredito(r, func(ctx context.Context) (*big.Int, error) {
 			return l.Saldo(ctx, "pedido:A1")
-		}}, nil
+		})}, nil
 	}
 }
 
@@ -37,7 +37,7 @@ func explorar(t *testing.T, falhas int, estragar func(*Vigia), basta func(*hosti
 		_, bd := apoio.Livro(t, urlBD)
 		trabalhadores[i] = montarLastro(bd, estragar)
 	}
-	x, err := hostil.Explorar(t.Context(), trabalhadores, falhas, basta)
+	x, err := hostil.Explorar(t.Context(), hostil.Entrada, trabalhadores, falhas, basta)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,9 +85,9 @@ func TestAExploracaoAchaDefesaRetirada(t *testing.T) {
 }
 
 func TestIngenuaQuebraComUmaFalha(t *testing.T) {
-	x, err := hostil.Explorar(t.Context(), []hostil.Montar{func(_ context.Context, r *hostil.Rede) (hostil.Sistema, error) {
+	x, err := hostil.Explorar(t.Context(), hostil.Entrada, []hostil.Montar{func(_ context.Context, r *hostil.Rede) (hostil.Sistema, error) {
 		l := &ingenua.Loja{No: r, Token: hostil.Token, Recebe: hostil.Destino}
-		return hostil.Sistema{Passo: l.Passo, Creditado: l.Creditado}, nil
+		return hostil.Sistema{Passo: l.Passo, Conferir: hostil.ConferirCredito(r, l.Creditado)}, nil
 	}}, 1, nil)
 	if err != nil {
 		t.Fatal(err)

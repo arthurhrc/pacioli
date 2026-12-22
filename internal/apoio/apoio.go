@@ -116,7 +116,7 @@ func Livro(t *testing.T, url string) (*livro.Livro, *pgxpool.Pool) {
 func LivroZerado(ctx context.Context, bd *pgxpool.Pool, destino rede.Endereco) (*livro.Livro, error) {
 	// Como réplica, o PostgreSQL não dispara os gatilhos que protegem o livro.
 	_, err := bd.Exec(ctx, `begin; set local session_replication_role = replica;
-		delete from lancamento; delete from transacao; delete from deposito; delete from bloco; delete from pedido; commit`)
+		delete from lancamento; delete from transacao; delete from tentativa; delete from pagamento; delete from deposito; delete from bloco; delete from pedido; commit`)
 	if err != nil {
 		return nil, err
 	}
@@ -130,6 +130,10 @@ func Status(h http.Handler, metodo, rota, corpo string) int {
 	h.ServeHTTP(r, httptest.NewRequest(metodo, rota, strings.NewReader(corpo)))
 	return r.Code
 }
+
+// ChaveDoOperador é a segunda conta de teste do Anvil, pública e sem valor. A
+// primeira faz as outras transações, para os nonces não se misturarem.
+const ChaveDoOperador = "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d"
 
 // Anvil é uma rede local com a Ficha e a Fábrica publicadas.
 type Anvil struct {
@@ -155,7 +159,7 @@ func NovoAnvil(t *testing.T) *Anvil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = cmd.Process.Kill(); _ = cmd.Wait() })
-	a := &Anvil{RPC: rede.Conectar(fmt.Sprintf("http://127.0.0.1:%d", p)), t: t, Cofre: rede.Endereco{0xc0, 0xf5}}
+	a := &Anvil{RPC: rede.Conectar(fmt.Sprintf("http://127.0.0.1:%d", p)), t: t}
 	var contas []rede.Endereco
 	for i := 0; ; i++ {
 		if err = a.RPC.Chamar(t.Context(), &contas, "eth_accounts"); err == nil {
@@ -168,6 +172,7 @@ func NovoAnvil(t *testing.T) *Anvil {
 	}
 	a.Conta = contas[0]
 	a.Token = a.publicar("Ficha", palavra(big.NewInt(1_000_000_000_000)))
+	a.Cofre = a.publicar("Cofre", make([]byte, 12), contas[1][:])
 	a.Fabrica = a.publicar("Fabrica", make([]byte, 12), a.Cofre[:])
 	return a
 }

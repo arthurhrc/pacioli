@@ -21,6 +21,8 @@ type Vigia struct {
 	No    rede.No
 	Livro *livro.Livro
 	Token rede.Endereco
+	// Cofre é de onde saem os pagamentos. Zero desliga essa parte.
+	Cofre rede.Endereco
 	// Inicio é o primeiro bloco a ler quando o livro está vazio.
 	Inicio uint64
 	// MinConfirmacoes vale junto com o "finalized" do nó: os dois precisam concordar.
@@ -122,6 +124,7 @@ func (v *Vigia) avancar(ctx context.Context, ponta *livro.Ponta, n uint64) (*liv
 	if err != nil {
 		return nil, err
 	}
+	saidas := rede.ExtrairSaidas(recibos, v.Cofre)
 	ts, err := rede.Transferencias(b, recibos, v.Token)
 	if v.semProva {
 		ts, err = rede.Extrair(recibos, v.Token), nil
@@ -129,7 +132,7 @@ func (v *Vigia) avancar(ctx context.Context, ponta *livro.Ponta, n uint64) (*liv
 	if err != nil {
 		return nil, err
 	}
-	if err := v.Livro.Aplicar(ctx, ponta, b, ts); err != nil {
+	if err := v.Livro.Aplicar(ctx, ponta, b, v.Token, ts, saidas); err != nil {
 		return nil, err
 	}
 	return &livro.Ponta{Numero: b.Numero, Hash: b.Hash}, nil
@@ -160,17 +163,23 @@ func (v *Vigia) finalizar(ctx context.Context, ponta *livro.Ponta) error {
 	return v.Livro.Finalizar(ctx, ponta, limite)
 }
 
-// Seguir repete Passo até o contexto acabar. Só para sozinho se a rede desfizer
-// algo definitivo, porque aí uma pessoa precisa decidir.
-func (v *Vigia) Seguir(ctx context.Context, intervalo time.Duration) error {
+// Seguir repete Passo, e depois dele as outras tarefas, até o contexto acabar.
+// Só para sozinho se a rede desfizer algo definitivo ou mostrar uma saída
+// desconhecida, porque aí uma pessoa precisa decidir.
+func (v *Vigia) Seguir(ctx context.Context, intervalo time.Duration, tarefas ...func(context.Context) error) error {
 	t := time.NewTicker(intervalo)
 	defer t.Stop()
 	for {
 		err := v.Passo(ctx)
+		for _, t := range tarefas {
+			if err == nil {
+				err = t(ctx)
+			}
+		}
 		switch {
 		case ctx.Err() != nil:
 			return nil
-		case errors.Is(err, livro.ErrFinalidade):
+		case errors.Is(err, livro.ErrFinalidade), errors.Is(err, livro.ErrSaidaEstranha):
 			return err
 		case err != nil:
 			slog.Warn("passo não concluído, tentando de novo", "erro", err)

@@ -117,7 +117,7 @@ func TestMorteDoProcesso(t *testing.T) {
 
 func TestPedidoNaAPI(t *testing.T) {
 	l, _ := apoio.Livro(t, urlBD)
-	api := rotas(l, rede.Endereco{1})
+	api := rotas(l, rede.Endereco{1}, true)
 	for _, c := range []struct {
 		metodo, rota, corpo string
 		status              int
@@ -131,6 +131,11 @@ func TestPedidoNaAPI(t *testing.T) {
 		{"PUT", "/pedidos/A2", `{"valor":100}`, 400},
 		{"PUT", "/pedidos/A2", `nada`, 400},
 		{"GET", "/pedidos/A1", "", 200},
+		{"GET", "/pagamentos/P1", "", 404},
+		{"DELETE", "/pagamentos/P1", "", 404},
+		{"PUT", "/pagamentos/P1", `{"origem":"A1","destino":"0x00000000000000000000000000000000000000a4","valor":"40"}`, 409},
+		{"PUT", "/pagamentos/P1", `{"origem":"A1","destino":"0xa4","valor":"40"}`, 400},
+		{"PUT", "/pagamentos/P1", `{"origem":"A1","valor":"40"}`, 400},
 	} {
 		if s := apoio.Status(api, c.metodo, c.rota, c.corpo); s != c.status {
 			t.Errorf("%s %s %s: %d, esperado %d", c.metodo, c.rota, c.corpo, s, c.status)

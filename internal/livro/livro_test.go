@@ -41,8 +41,8 @@ func comPagamento(t *testing.T) (*livro.Livro, *pgxpool.Pool, *livro.Ponta, *red
 	b1 := bloco(1, 'a', ponta(b0))
 	if err := errors.Join(
 		l.CriarPedido(t.Context(), "A1", destino, big.NewInt(100)),
-		l.Aplicar(t.Context(), nil, b0, nil),
-		l.Aplicar(t.Context(), ponta(b0), b1, pagamento(100)),
+		l.Aplicar(t.Context(), nil, b0, rede.Endereco{}, nil, nil),
+		l.Aplicar(t.Context(), ponta(b0), b1, rede.Endereco{}, pagamento(100), nil),
 	); err != nil {
 		t.Fatal(err)
 	}
@@ -84,14 +84,14 @@ func TestReorganizacaoQueVoltaAtras(t *testing.T) {
 	b1 := bloco(1, 'b', p0)
 	if err := errors.Join(
 		l.Desfazer(t.Context(), ponta(a1), p0),
-		l.Aplicar(t.Context(), p0, b1, nil),
+		l.Aplicar(t.Context(), p0, b1, rede.Endereco{}, nil, nil),
 	); err != nil {
 		t.Fatal(err)
 	}
 	saldos(t, l, 0, 0, 0)
 	if err := errors.Join(
 		l.Desfazer(t.Context(), ponta(b1), p0),
-		l.Aplicar(t.Context(), p0, a1, pagamento(100)),
+		l.Aplicar(t.Context(), p0, a1, rede.Endereco{}, pagamento(100), nil),
 		l.Finalizar(t.Context(), ponta(a1), 1),
 		l.Finalizar(t.Context(), ponta(a1), 1),
 	); err != nil {
@@ -117,7 +117,7 @@ func TestDoisProcessosAoMesmoTempo(t *testing.T) {
 	erros := make([]error, 8)
 	var wg sync.WaitGroup
 	for i := range erros {
-		wg.Go(func() { erros[i] = l.Aplicar(t.Context(), ponta(a1), b2, pagamento(50)) })
+		wg.Go(func() { erros[i] = l.Aplicar(t.Context(), ponta(a1), b2, rede.Endereco{}, pagamento(50), nil) })
 	}
 	wg.Wait()
 	venceu := 0
@@ -140,7 +140,7 @@ func TestValorDe256Bits(t *testing.T) {
 	b0 := bloco(0, 'a', nil)
 	if err := errors.Join(
 		l.CriarPedido(t.Context(), "A1", destino, maximo),
-		l.Aplicar(t.Context(), nil, b0, []rede.Transferencia{{Para: destino, Valor: maximo}}),
+		l.Aplicar(t.Context(), nil, b0, rede.Endereco{}, []rede.Transferencia{{Para: destino, Valor: maximo}}, nil),
 		l.Finalizar(t.Context(), ponta(b0), 0),
 	); err != nil {
 		t.Fatal(err)

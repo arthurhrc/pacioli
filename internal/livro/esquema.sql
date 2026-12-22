@@ -28,12 +28,49 @@ create unique index if not exists deposito_vivo on deposito (bloco_hash, indice)
 create index if not exists deposito_aberto on deposito (bloco_numero) where estado = 'visto';
 create index if not exists deposito_pedido on deposito (pedido_id);
 
+create table if not exists pagamento (
+  serie        bigserial primary key,
+  id           text not null unique check (id <> ''),
+  chave        bytea not null unique,
+  origem       text not null references pedido,
+  destino      bytea not null check (length(destino) = 20),
+  valor        numeric(78) not null check (valor > 0),
+  acao         text not null default 'pagar' check (acao in ('pagar', 'cancelar')),
+  estado       text not null default 'aberto' check (estado in ('aberto', 'pago', 'cancelado')),
+  nonce        bigint,
+  -- Onde a rede mostrou o fim do pagamento, enquanto ainda pode mudar.
+  bloco_numero bigint,
+  resultado    text check (resultado in ('pago', 'cancelado')),
+  criado_em    timestamptz not null default now(),
+  check ((bloco_numero is null) = (resultado is null))
+);
+create unique index if not exists pagamento_nonce on pagamento (nonce) where estado = 'aberto';
+
+-- Toda transação assinada fica gravada antes de ser enviada.
+create table if not exists tentativa (
+  ordem       bigserial primary key,
+  hash        bytea not null unique,
+  pagamento   bigint not null references pagamento,
+  nonce       bigint not null,
+  cancela     boolean not null,
+  gas         bigint not null,
+  gorjeta     bigint not null,
+  taxa_maxima bigint not null,
+  crua        bytea not null,
+  criada_em   timestamptz not null
+);
+create index if not exists tentativa_pagamento on tentativa (pagamento, nonce);
+
 create table if not exists transacao (
-  id          bigserial primary key,
-  deposito_id bigint not null references deposito,
-  tipo        text not null check (tipo in ('visto', 'definitivo', 'desfeito')),
-  criada_em   timestamptz not null default now(),
-  unique (deposito_id, tipo)
+  id        bigserial primary key,
+  deposito  bigint references deposito,
+  pagamento bigint references pagamento,
+  tipo      text not null,
+  criada_em timestamptz not null default now(),
+  unique (deposito, tipo),
+  unique (pagamento, tipo),
+  check (deposito is not null and pagamento is null and tipo in ('visto', 'definitivo', 'desfeito')
+      or deposito is null and pagamento is not null and tipo in ('reservado', 'pago', 'cancelado'))
 );
 
 create table if not exists lancamento (

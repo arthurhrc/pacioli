@@ -1,6 +1,6 @@
 // Package livro guarda a cadeia conhecida e o livro-razão no PostgreSQL.
 //
-// São três contas: "rede" é o que a cadeia mostra nos endereços de depósito,
+// Na entrada são três contas: "rede" é o que a cadeia mostra nos endereços de depósito,
 // "a_confirmar:<pedido>" é o que ainda pode sumir e "pedido:<pedido>" é o
 // crédito definitivo. Toda transação soma zero.
 package livro
@@ -130,8 +130,9 @@ func conferirPonta(ctx context.Context, tx pgx.Tx, esperada *Ponta) error {
 	return nil
 }
 
-// Aplicar grava o bloco e os depósitos dele de uma vez, em cima da ponta dada.
-func (l *Livro) Aplicar(ctx context.Context, ponta *Ponta, b *rede.Bloco, ts []rede.Transferencia) error {
+// Aplicar grava o bloco com os depósitos e as saídas dele de uma vez, em cima da
+// ponta dada.
+func (l *Livro) Aplicar(ctx context.Context, ponta *Ponta, b *rede.Bloco, token rede.Endereco, ts []rede.Transferencia, saidas []rede.Saida) error {
 	return l.gravar(ctx, func(tx pgx.Tx) error {
 		if err := conferirPonta(ctx, tx, ponta); err != nil {
 			return err
@@ -156,21 +157,22 @@ func (l *Livro) Aplicar(ctx context.Context, ponta *Ponta, b *rede.Bloco, ts []r
 			if err != nil {
 				return err
 			}
-			if err := lancar(ctx, tx, id, "visto", "rede", "a_confirmar:"+pedido, t.Valor.String()); err != nil {
+			if err := lancar(ctx, tx, "deposito", id, "visto", "rede", "a_confirmar:"+pedido, t.Valor.String()); err != nil {
 				return err
 			}
 		}
-		return nil
+		return marcarSaidas(ctx, tx, b, token, saidas)
 	})
 }
 
-// lancar move o valor da conta "de" para a conta "para".
-func lancar(ctx context.Context, tx pgx.Tx, deposito int64, tipo, de, para, valor string) error {
+// lancar move o valor da conta "de" para a conta "para". O motivo é "deposito"
+// ou "pagamento", com o número da linha correspondente.
+func lancar(ctx context.Context, tx pgx.Tx, motivo string, linha int64, tipo, de, para, valor string) error {
 	_, err := tx.Exec(ctx, `
-		with t as (insert into transacao (deposito_id, tipo) values ($1, $2) returning id)
+		with t as (insert into transacao (`+motivo+`, tipo) values ($1, $2) returning id)
 		insert into lancamento (transacao_id, conta, valor)
 		select id, $3::text, -($5::numeric) from t union all select id, $4::text, $5::numeric from t`,
-		deposito, tipo, de, para, valor)
+		linha, tipo, de, para, valor)
 	return err
 }
 
@@ -209,9 +211,12 @@ func (l *Livro) Desfazer(ctx context.Context, ponta, ancestral *Ponta) error {
 			return err
 		}
 		for _, d := range desfeitos {
-			if err := lancar(ctx, tx, d.id, "desfeito", "a_confirmar:"+d.pedido, "rede", d.valor); err != nil {
+			if err := lancar(ctx, tx, "deposito", d.id, "desfeito", "a_confirmar:"+d.pedido, "rede", d.valor); err != nil {
 				return err
 			}
+		}
+		if err := desfazerSaidas(ctx, tx, ancestral.Numero); err != nil {
+			return err
 		}
 		_, err = tx.Exec(ctx, `delete from bloco where numero > $1`, ancestral.Numero)
 		return err
@@ -221,7 +226,8 @@ func (l *Livro) Desfazer(ctx context.Context, ponta, ancestral *Ponta) error {
 // Finalizar credita de vez o que está até o bloco n.
 func (l *Livro) Finalizar(ctx context.Context, ponta *Ponta, n uint64) error {
 	var pendente bool
-	err := l.bd.QueryRow(ctx, `select exists (select from deposito where estado = 'visto' and bloco_numero <= $1)`, n).Scan(&pendente)
+	err := l.bd.QueryRow(ctx, `select exists (select from deposito where estado = 'visto' and bloco_numero <= $1)
+		or exists (select from pagamento where estado = 'aberto' and bloco_numero <= $1)`, n).Scan(&pendente)
 	if err != nil || !pendente {
 		return err
 	}
@@ -234,11 +240,11 @@ func (l *Livro) Finalizar(ctx context.Context, ponta *Ponta, n uint64) error {
 			return err
 		}
 		for _, d := range prontos {
-			if err := lancar(ctx, tx, d.id, "definitivo", "a_confirmar:"+d.pedido, "pedido:"+d.pedido, d.valor); err != nil {
+			if err := lancar(ctx, tx, "deposito", d.id, "definitivo", "a_confirmar:"+d.pedido, "pedido:"+d.pedido, d.valor); err != nil {
 				return err
 			}
 		}
-		return nil
+		return finalizarSaidas(ctx, tx, n)
 	})
 }
 

@@ -13,79 +13,121 @@ import (
 // Sistema é o que está sob teste. Ele guarda tudo fora da memória, ou assume o
 // risco: depois de uma queda, Passo é chamado de novo como se nada houvesse.
 type Sistema struct {
-	Passo     func(context.Context) error
-	Creditado func(context.Context) (*big.Int, error)
+	Passo func(context.Context) error
+	// Conferir compara o sistema com a rede. Uma quebra vazia é sinal de que bate.
+	Conferir func(ctx context.Context, fim bool) (resumo, quebra string, err error)
 }
 
 // Montar prepara um sistema zerado, ligado à rede dada. Cada trabalhador da
-// exploração tem o seu.
+// exploração tem o seu. A rede está calma enquanto Montar executa.
 type Montar func(context.Context, *Rede) (Sistema, error)
+
+// Roteiro diz quantos pagamentos entram em cada bloco minerado sob falhas, e
+// quantos blocos vazios vêm depois, com a rede já calma.
+type Roteiro struct {
+	Agitado []int
+	Calmo   int
+}
+
+// Entrada põe um pagamento no segundo bloco e deixa as falhas acontecerem
+// enquanto ele amadurece.
+var Entrada = Roteiro{Agitado: []int{0, 1, 0, 0, 0}, Calmo: 8}
+
+// Saida dá cinco blocos para o envio acontecer sob falhas.
+var Saida = Roteiro{Agitado: []int{0, 0, 0, 0, 0}, Calmo: 20}
 
 type Resultado struct {
 	Plano   Plano
 	Pontos  []Ponto
 	Eventos []string
-	// Quebra vazia significa que o crédito acompanhou a rede.
+	// Quebra vazia significa que o sistema acompanhou a rede.
 	Quebra string
 }
-
-var errBasta = errors.New("a busca achou o que queria")
 
 type Exploracao struct {
 	Execucoes int
 	Achados   []*Resultado
 }
 
-// Executar roda o roteiro com as falhas do plano. O pagamento entra no bloco 2
-// e as falhas podem acontecer enquanto ele amadurece; depois a rede se acalma.
-func Executar(ctx context.Context, montar Montar, plano Plano) (*Resultado, error) {
+var errBasta = errors.New("a busca achou o que queria")
+
+// ConferirCredito exige que o crédito nunca passe do que está na rede e que, no
+// fim, os dois sejam iguais.
+func ConferirCredito(r *Rede, creditado func(context.Context) (*big.Int, error)) func(context.Context, bool) (string, string, error) {
+	return func(ctx context.Context, fim bool) (resumo, quebra string, err error) {
+		c, err := creditado(ctx)
+		if err != nil {
+			return "", "", err
+		}
+		n := r.NaCadeia()
+		if c.Cmp(n) > 0 {
+			quebra = fmt.Sprintf("creditou %s com %s na rede", c, n)
+		} else if fim && c.Cmp(n) != 0 {
+			quebra = fmt.Sprintf("terminou com %s creditado e %s na rede", c, n)
+		}
+		return fmt.Sprintf("creditado %s, na rede %s", c, n), quebra, nil
+	}
+}
+
+// ConferirPagamento exige que a Ana nunca receba mais que o devido, que o sistema
+// só dê por pago o que a rede mostra e que, no fim, ela tenha recebido.
+func ConferirPagamento(r *Rede, devido int64, encerrado func(context.Context) (bool, error)) func(context.Context, bool) (string, string, error) {
+	return func(ctx context.Context, fim bool) (resumo, quebra string, err error) {
+		ok, err := encerrado(ctx)
+		if err != nil {
+			return "", "", err
+		}
+		p := r.Pago().Int64()
+		switch {
+		case p > devido:
+			quebra = fmt.Sprintf("pagou %d no lugar de %d", p, devido)
+		case ok && p != devido:
+			quebra = fmt.Sprintf("deu por pago com %d na rede", p)
+		case fim && !ok:
+			quebra = fmt.Sprintf("não terminou o pagamento, com %d na rede", p)
+		}
+		return fmt.Sprintf("encerrado %v, na rede %d", ok, p), quebra, nil
+	}
+}
+
+// Executar roda o roteiro com as falhas do plano.
+func Executar(ctx context.Context, rot Roteiro, montar Montar, plano Plano) (*Resultado, error) {
 	r := novaRede(plano)
 	s, err := montar(ctx, r)
 	if err != nil {
 		return nil, err
 	}
+	r.Eventos, r.calma = nil, false
 	quebra := ""
-	passo := func() error {
+	rodada := func(pagos int, fim bool) error {
+		r.minerar(pagos)
+		r.anotar("bloco %d minerado", r.ponta().Numero)
 		erroDoPasso := s.Passo(ctx)
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		c, err := s.Creditado(ctx)
+		resumo, q, err := s.Conferir(ctx, fim)
 		if err != nil {
 			return err
 		}
-		naCadeia := r.NaCadeia()
-		situacao := ""
 		if erroDoPasso != nil {
-			situacao = fmt.Sprintf(" (%v)", erroDoPasso)
+			resumo += fmt.Sprintf(" (%v)", erroDoPasso)
 		}
-		r.anotar("passo: creditado %s, na rede %s%s", c, naCadeia, situacao)
-		if quebra == "" && c.Cmp(naCadeia) > 0 {
-			quebra = fmt.Sprintf("creditou %s com %s na rede", c, naCadeia)
+		r.anotar("passo: %s", resumo)
+		if quebra == "" {
+			quebra = q
 		}
 		return nil
 	}
-	for _, pagos := range []int{0, 1, 0, 0, 0} {
-		r.minerar(pagos)
-		r.anotar("bloco %d minerado%s", r.ponta().Numero, map[bool]string{true: ", com o pagamento"}[pagos > 0])
-		if err := passo(); err != nil {
+	for _, pagos := range rot.Agitado {
+		if err := rodada(pagos, false); err != nil {
 			return nil, err
 		}
 	}
 	r.calma = true
-	for range 8 {
-		r.minerar(0)
-		if err := passo(); err != nil {
+	for i := range rot.Calmo {
+		if err := rodada(0, i == rot.Calmo-1); err != nil {
 			return nil, err
-		}
-	}
-	if quebra == "" {
-		c, err := s.Creditado(ctx)
-		if err != nil {
-			return nil, err
-		}
-		if n := r.NaCadeia(); c.Cmp(n) != 0 {
-			quebra = fmt.Sprintf("terminou com %s creditado e %s na rede", c, n)
 		}
 	}
 	if r.usadas != len(plano) {
@@ -98,23 +140,23 @@ func Executar(ctx context.Context, montar Montar, plano Plano) (*Resultado, erro
 // de cada tipo usa o menor número de falhas. O que já quebrou não é estendido.
 //
 // Se basta não for nil, a busca termina assim que ele aceitar uma quebra.
-func Explorar(ctx context.Context, trabalhadores []Montar, falhas int, basta func(*Resultado) bool) (*Exploracao, error) {
-	limpo, err := Executar(ctx, trabalhadores[0], nil)
+func Explorar(ctx context.Context, rot Roteiro, trabalhadores []Montar, falhas int, basta func(*Resultado) bool) (*Exploracao, error) {
+	limpo, err := Executar(ctx, rot, trabalhadores[0], nil)
 	if err != nil {
 		return nil, err
 	}
 	if limpo.Quebra != "" {
-		return nil, errors.New("quebra sem nenhuma falha: " + limpo.Quebra)
+		return nil, fmt.Errorf("quebra sem nenhuma falha: %s\n%s", limpo.Quebra, strings.Join(limpo.Eventos, "\n"))
 	}
 	x := &Exploracao{Execucoes: 1}
 	vistos := map[string]bool{}
 	nivel := []*Resultado{limpo}
 	for range falhas {
-		resultados, err := rodarNivel(ctx, trabalhadores, expandir(nivel), basta)
+		resultados, err := rodarNivel(ctx, rot, trabalhadores, expandir(nivel), basta)
 		if err != nil {
 			return nil, err
 		}
-		nivel = nivel[:0:0]
+		nivel = nil
 		for _, r := range resultados {
 			if r == nil {
 				continue // a busca terminou antes deste plano
@@ -122,11 +164,13 @@ func Explorar(ctx context.Context, trabalhadores []Montar, falhas int, basta fun
 			x.Execucoes++
 			if r.Quebra == "" {
 				nivel = append(nivel, r)
-			} else if tipo := tipoDe(r); !vistos[tipo] {
+				continue
+			}
+			if tipo := tipoDe(r); !vistos[tipo] {
 				vistos[tipo] = true
 				x.Achados = append(x.Achados, r)
 			}
-			if basta != nil && r.Quebra != "" && basta(r) {
+			if basta != nil && basta(r) {
 				return x, nil
 			}
 		}
@@ -159,7 +203,7 @@ func expandir(nivel []*Resultado) []Plano {
 	return planos
 }
 
-func rodarNivel(ctx context.Context, trabalhadores []Montar, planos []Plano, basta func(*Resultado) bool) ([]*Resultado, error) {
+func rodarNivel(ctx context.Context, rot Roteiro, trabalhadores []Montar, planos []Plano, basta func(*Resultado) bool) ([]*Resultado, error) {
 	ctx, cancelar := context.WithCancelCause(ctx)
 	defer cancelar(nil)
 	resultados := make([]*Resultado, len(planos))
@@ -172,7 +216,7 @@ func rodarNivel(ctx context.Context, trabalhadores []Montar, planos []Plano, bas
 				if i >= len(planos) {
 					return
 				}
-				r, err := Executar(ctx, montar, planos[i])
+				r, err := Executar(ctx, rot, montar, planos[i])
 				if err != nil {
 					cancelar(fmt.Errorf("plano %s: %w", planos[i], err))
 					return

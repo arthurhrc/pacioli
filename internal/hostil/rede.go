@@ -68,6 +68,7 @@ type bloco struct {
 	rede.Bloco
 	recibos []rede.Recibo
 	pagos   int
+	ordens  []incluida
 }
 
 type Escolha struct {
@@ -98,6 +99,13 @@ type Rede struct {
 	porHash     map[rede.Hash]*bloco
 	ramo        byte
 
+	// Do lado do envio: a fila por nonce, a taxa base e o que já foi assinado.
+	fila      map[uint64]*ordem
+	base      uint64
+	assinadas map[rede.Hash]*ordem
+	// SemTrava tira do Cofre a recusa de ids repetidos.
+	SemTrava bool
+
 	plano   Plano
 	calma   bool
 	usadas  int
@@ -106,7 +114,10 @@ type Rede struct {
 }
 
 func novaRede(plano Plano) *Rede {
-	r := &Rede{plano: plano, abandonados: map[uint64]*bloco{}, porHash: map[rede.Hash]*bloco{}}
+	r := &Rede{
+		plano: plano, calma: true, base: 100, abandonados: map[uint64]*bloco{}, porHash: map[rede.Hash]*bloco{},
+		fila: map[uint64]*ordem{}, assinadas: map[rede.Hash]*ordem{},
+	}
 	r.minerar(0)
 	return r
 }
@@ -114,6 +125,9 @@ func novaRede(plano Plano) *Rede {
 func (r *Rede) anotar(formato string, args ...any) {
 	r.Eventos = append(r.Eventos, fmt.Sprintf(formato, args...))
 }
+
+// Minerar cria um bloco com tantos pagamentos ao destino. Serve ao preparo.
+func (r *Rede) Minerar(pagos int) { r.minerar(pagos) }
 
 func (r *Rede) minerar(pagos int) {
 	b := &bloco{pagos: pagos}
@@ -129,6 +143,7 @@ func (r *Rede) minerar(pagos int) {
 			Logs: []rede.Log{rede.LogTransfer(Token, cliente, Destino, valor)},
 		})
 	}
+	r.incluir(b)
 	b.RaizRecibos = rede.RaizDosRecibos(b.recibos)
 	b.Hash = rede.Keccak(binary.BigEndian.AppendUint64([]byte{r.ramo}, b.Numero), b.Pai[:], b.RaizRecibos[:])
 	r.cadeia = append(r.cadeia, b)
@@ -147,12 +162,28 @@ func (r *Rede) reorganizar(adia bool) {
 	}
 	r.cadeia = slices.Clone(r.cadeia[:corte])
 	r.ramo++
+	// Enquanto os blocos novos nascem, a fila fica de lado: o que nela havia ou
+	// voltou para ela só entra no último, se a troca for das que adiam.
+	fila := r.fila
+	r.fila = map[uint64]*ordem{}
 	for i := range trocados {
-		if adia && i == len(trocados)-1 {
-			r.minerar(pagos)
-		} else {
+		if i < len(trocados)-1 {
 			r.minerar(0)
+			continue
 		}
+		r.fila = fila
+		if !adia {
+			r.minerar(0)
+			continue
+		}
+		for _, b := range trocados {
+			for _, o := range b.ordens {
+				if r.fila[o.tx.Nonce] == nil {
+					r.fila[o.tx.Nonce] = o.ordem
+				}
+			}
+		}
+		r.minerar(pagos)
 	}
 }
 
@@ -253,7 +284,7 @@ func (r *Rede) Recibos(_ context.Context, h rede.Hash) ([]rede.Recibo, error) {
 		return nil, errRede
 	}
 	var opcoes []Falha
-	if b.pagos > 0 {
+	if len(b.recibos) > 1 {
 		opcoes = append(opcoes, Omite, Repete)
 	}
 	f, err := r.consulta(fmt.Sprintf("recibos do bloco %d", b.Numero), opcoes...)
