@@ -41,7 +41,7 @@ PACIOLI_FALHAS=2 go test ./internal/vigia ./internal/pagador -run NoHostil -v   
 cd contratos && forge test
 ```
 
-A página em `site/` mostra a ideia no navegador e está em https://pacioli-demo.vercel.app.
+A página em `site/` mostra a ideia no navegador e está em https://pacioli.arthurcarvalho.dev.
 
 ### O serviço
 
