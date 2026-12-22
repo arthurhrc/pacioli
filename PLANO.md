@@ -20,7 +20,7 @@ As duas valem com reorganização, nó que mente, evento repetido, resposta perd
 - [x] 3. Contratos de depósito com testes de invariante.
 - [x] 4. Nó hostil e busca da menor falha.
 - [x] 5. Página e README.
-- [ ] 6. Saída de dinheiro.
+- [x] 6. Saída de dinheiro.
 
 ## Decisões
 
@@ -39,6 +39,8 @@ O [FireFly Transaction Manager](https://github.com/hyperledger/firefly-transacti
 - **Gravar antes de enviar.** Reserva do saldo, nonce e transação assinada vão ao banco antes da rede. Depois de uma queda, o serviço reenvia o que está gravado.
 - **Transação presa** é trocada por outra de mesmo nonce com taxa pelo menos 12,5% maior, até um teto.
 - **Reorganização** devolve o pagamento para a fila de envio, com a mesma transação.
+- **A trava do contrato não é enfeite.** Sem ela, a exploração achou duas falhas que fazem o sistema pagar em dobro mesmo com o controle de nonce: o nó informa um nonce adiantado e depois subestima o gás.
+- **Saída que o livro não mandou para o serviço.** É sinal de que outra pessoa usa a chave do operador.
 - **Falhas novas no nó hostil:** envio perdido, resposta de envio perdida, transação esquecida, nonce errado e taxa que sobe. A comparação é com um pagador ingênuo.
 
 ## Limites
