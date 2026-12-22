@@ -9,7 +9,8 @@ h1 { font-size: clamp(40px, 7vw, 84px); max-width: 12ch; }
 h2 { font-size: 30px; }
 :focus-visible { outline: 3px solid var(--moeda); outline-offset: 3px; }
 header { padding-block: 28px 44px; }
-.marca { font-weight: 700; font-size: 22px; margin-bottom: 40px; }
+.marca { font-weight: 700; font-size: 22px; margin-bottom: 40px; } .marca a { font-weight: 400; font-size: 16px; color: inherit; margin-left: 10px; }
+footer { padding: 0 max(16px, calc(50% - 560px)) 40px; } footer a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; }
 .abre { margin-top: 18px; font-size: 21px; max-width: 48ch; color: var(--apoio); }
 
 .palco { background: var(--mata); color: #fff; padding: 40px max(16px, calc(50% - 560px)) 48px; display: grid; gap: 28px; }
