@@ -25,7 +25,7 @@ type cenario struct {
 func novoCenario(t *testing.T) *cenario {
 	a := apoio.NovoAnvil(t)
 	l, _ := apoio.Livro(t, urlBD)
-	e := rede.EnderecoDeDeposito(a.Fabrica, a.HashDoDeposito, "A1")
+	e := rede.EnderecoDeDeposito(a.Fabrica, "A1")
 	if e != a.Endereco("A1") {
 		t.Fatalf("o endereço calculado %s difere do contrato %s", e, a.Endereco("A1"))
 	}

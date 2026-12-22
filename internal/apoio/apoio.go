@@ -8,10 +8,13 @@ import (
 	"io"
 	"math/big"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -22,7 +25,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func porta() int {
+// Porta devolve uma porta livre.
+func Porta() int {
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		panic(err)
@@ -41,7 +45,7 @@ func Postgres() (url string, parar func(), err error) {
 	if err != nil {
 		return "", nil, err
 	}
-	p := porta()
+	p := Porta()
 	s := pg.NewDatabase(pg.DefaultConfig().Version(pg.V17).Port(uint32(p)).RuntimePath(pasta).
 		Encoding("UTF8").Locale("C").Logger(io.Discard).StartTimeout(time.Minute).
 		StartParameters(map[string]string{"fsync": "off", "max_connections": "200"}))
@@ -101,6 +105,13 @@ func Livro(t *testing.T, url string) (*livro.Livro, *pgxpool.Pool) {
 	return l, bd
 }
 
+// Status faz uma requisição direto no handler.
+func Status(h http.Handler, metodo, rota, corpo string) int {
+	r := httptest.NewRecorder()
+	h.ServeHTTP(r, httptest.NewRequest(metodo, rota, strings.NewReader(corpo)))
+	return r.Code
+}
+
 // Anvil é uma rede local com a Ficha e a Fábrica publicadas.
 type Anvil struct {
 	*rede.RPC
@@ -108,7 +119,6 @@ type Anvil struct {
 	Conta          rede.Endereco
 	Token, Fabrica rede.Endereco
 	Cofre          rede.Endereco
-	HashDoDeposito rede.Hash
 }
 
 func NovoAnvil(t *testing.T) *Anvil {
@@ -120,7 +130,7 @@ func NovoAnvil(t *testing.T) *Anvil {
 		}
 		t.Skip("anvil não encontrado; instale o Foundry para rodar este teste")
 	}
-	p := porta()
+	p := Porta()
 	cmd := exec.Command(exe, "--port", fmt.Sprint(p), "--silent", "--slots-in-an-epoch", "4")
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
@@ -140,7 +150,6 @@ func NovoAnvil(t *testing.T) *Anvil {
 	a.Conta = contas[0]
 	a.Token = a.publicar("Ficha", palavra(big.NewInt(1_000_000_000_000)))
 	a.Fabrica = a.publicar("Fabrica", make([]byte, 12), a.Cofre[:])
-	a.ler(&a.HashDoDeposito, a.Fabrica, "HASH_DO_DEPOSITO()")
 	return a
 }
 
