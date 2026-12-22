@@ -34,8 +34,11 @@ type Livro struct {
 	Interromper func(momento string) error
 }
 
+// Novo usa um banco cujo esquema já foi criado por Abrir.
+func Novo(bd *pgxpool.Pool) *Livro { return &Livro{bd: bd} }
+
+// Abrir cria o esquema, se ainda não existe.
 func Abrir(ctx context.Context, bd *pgxpool.Pool) (*Livro, error) {
-	l := &Livro{bd: bd}
 	err := pgx.BeginFunc(ctx, bd, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtext('lastro:esquema'))`); err != nil {
 			return err
@@ -43,7 +46,7 @@ func Abrir(ctx context.Context, bd *pgxpool.Pool) (*Livro, error) {
 		_, err := tx.Exec(ctx, esquema)
 		return err
 	})
-	return l, err
+	return Novo(bd), err
 }
 
 // gravar roda f em uma transação e garante um só escritor por vez no livro.

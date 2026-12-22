@@ -27,7 +27,7 @@ type Vigia struct {
 	MinConfirmacoes uint64
 
 	// Defeitos plantados pelos testes, para provar que a exploração os encontra.
-	semProva, semPai, semMinimo bool
+	semProva, semMinimo bool
 }
 
 func inconsistente(formato string, args ...any) error {
@@ -115,7 +115,7 @@ func (v *Vigia) avancar(ctx context.Context, ponta *livro.Ponta, n uint64) (*liv
 	if err != nil {
 		return nil, err
 	}
-	if ponta != nil && b.Pai != ponta.Hash && !v.semPai {
+	if ponta != nil && b.Pai != ponta.Hash {
 		return nil, inconsistente("o bloco %d não continua a cadeia", n)
 	}
 	recibos, err := v.No.Recibos(ctx, b.Hash)

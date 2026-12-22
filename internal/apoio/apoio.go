@@ -111,6 +111,19 @@ func Livro(t *testing.T, url string) (*livro.Livro, *pgxpool.Pool) {
 	return l, bd
 }
 
+// LivroZerado esvazia o livro e cria o pedido A1, de valor 100. É mais barato
+// que criar um esquema por execução.
+func LivroZerado(ctx context.Context, bd *pgxpool.Pool, destino rede.Endereco) (*livro.Livro, error) {
+	// Como réplica, o PostgreSQL não dispara os gatilhos que protegem o livro.
+	_, err := bd.Exec(ctx, `begin; set local session_replication_role = replica;
+		delete from lancamento; delete from transacao; delete from deposito; delete from bloco; delete from pedido; commit`)
+	if err != nil {
+		return nil, err
+	}
+	l := livro.Novo(bd)
+	return l, l.CriarPedido(ctx, "A1", destino, big.NewInt(100))
+}
+
 // Status faz uma requisição direto no handler.
 func Status(h http.Handler, metodo, rota, corpo string) int {
 	r := httptest.NewRecorder()

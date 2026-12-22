@@ -25,3 +25,12 @@ jobs:
       - run: test -z "$(gofmt -l .)"
       - run: go vet ./...
       - run: go test -race ./...
+  no-hostil:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - name: todas as combinações de duas falhas
+        run: go test ./internal/vigia -run Hostil -v -timeout 40m
+        env: { LASTRO_FALHAS: "2" }
