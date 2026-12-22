@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lastro</title>
+<meta name="description" content="Veja um pagamento confirmado sumir da blockchain e compare duas lojas: uma credita na hora, a outra só credita o que a rede não desfaz mais.">
+<meta name="theme-color" content="#0b3b2e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%230b3b2e' d='M0 0h32v32H0z'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23ffd23f'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="estilo.css">
+<script type="module" src="pagina.js"></script>
+</head>
+<body>
+<header>
+  <p class="marca">Lastro</p>
+  <h1>Um pagamento confirmado pode sumir</h1>
+  <p class="abre">A blockchain às vezes troca os últimos blocos por outros. Pague, reorganize a rede e veja o que acontece com duas lojas.</p>
+</header>
+
+<main>
+  <section class="palco" aria-label="Simulação">
+    <div class="rede">
+      <ol id="cadeia" class="cadeia" aria-label="Blocos da rede"></ol>
+      <ol id="abandonados" class="cadeia abandonados" aria-label="Blocos abandonados na última troca"></ol>
+    </div>
+    <div class="botoes">
+      <button id="pagar" type="button">Pagar 100</button>
+      <button id="minerar" type="button">Novo bloco</button>
+      <button id="reorganizar" type="button" class="perigo">Reorganizar a rede</button>
+      <label><input id="volta" type="checkbox"> O pagamento volta em outro bloco</label>
+      <button id="recomecar" type="button" class="leve">Recomeçar</button>
+    </div>
+    <p id="aviso" class="aviso" aria-live="polite"></p>
+    <div class="lojas">
+      <article id="ingenua"><h2>Loja ingênua</h2><p>Credita assim que vê o pagamento.</p><div class="balanca"></div><p class="veredito"></p></article>
+      <article id="lastro"><h2>Lastro</h2><p>Anota, espera a rede firmar e estorna se sumir.</p><div class="balanca"></div><p class="veredito"></p></article>
+    </div>
+  </section>
+
+  <section class="livro">
+    <h2>O livro do Lastro</h2>
+    <p>Nada é apagado. Quando um pagamento some, entra um estorno.</p>
+    <div class="rolagem"><table><thead><tr><th scope="col">Lançamento</th><th scope="col">Bloco</th><th scope="col">Hash</th><th scope="col">Valor</th></tr></thead><tbody id="livro"></tbody></table></div>
+  </section>
+
+  <section class="texto">
+    <h2>O que esta página simplifica</h2>
+    <p>Aqui a rede roda no seu navegador e não há dinheiro. No serviço, escrito em Go com PostgreSQL, os blocos vêm de um nó Ethereum que pode mentir: ele refaz a raiz dos recibos de cada bloco e só aceita eventos que batem com o cabeçalho. Um nó hostil simulado testa cada combinação de até duas falhas, como esconder um evento, trocar de ramo ou derrubar o processo no meio da gravação.</p>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,64 @@
+/* Lastro é o peso que equilibra. Cada loja é uma balança: crédito de um lado, dinheiro na rede do outro. */
+@font-face { font-family: 'Familjen Grotesk'; src: url('familjen-grotesk.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+:root { color-scheme: light; --mata: #0b3b2e; --mata-2: #14513f; --moeda: #ffd23f; --alarme: #ff8a75; --papel: #fff; --tinta: #10231c; --apoio: #4d625a; --linha: #cfdad5; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--papel); color: var(--tinta); font: 400 18px/1.5 'Familjen Grotesk', system-ui, sans-serif; }
+header, main > section:not(.palco) { padding-inline: max(16px, calc(50% - 560px)); }
+h1, h2 { line-height: 1.08; text-wrap: balance; letter-spacing: -.02em; }
+h1 { font-size: clamp(40px, 7vw, 84px); max-width: 12ch; }
+h2 { font-size: 30px; }
+:focus-visible { outline: 3px solid var(--moeda); outline-offset: 3px; }
+header { padding-block: 28px 44px; }
+.marca { font-weight: 700; font-size: 22px; margin-bottom: 40px; }
+.abre { margin-top: 18px; font-size: 21px; max-width: 48ch; color: var(--apoio); }
+
+.palco { background: var(--mata); color: #fff; padding: 40px max(16px, calc(50% - 560px)) 48px; display: grid; gap: 28px; }
+.palco > * { min-width: 0; }
+.rede { display: grid; gap: 10px; }
+.cadeia { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; }
+.cadeia li { min-height: 104px; padding: 10px; border: 2px dashed #7fb09d; border-radius: 6px; display: flex; flex-direction: column; min-width: 0; }
+.cadeia li.firme { border-style: solid; background: var(--mata-2); }
+.numero { font-weight: 700; } .hash { font: 14px ui-monospace, Consolas, monospace; }
+.cadeia .hash { color: #b9d6cb; }
+.moeda { margin-top: auto; align-self: start; background: var(--moeda); color: var(--tinta); font-weight: 700; padding: 0 10px; border-radius: 99px; }
+.abandonados li { min-height: 78px; border-color: var(--alarme); color: #ffd3ca; text-decoration: line-through; }
+.abandonados .hash { color: inherit; } .abandonados .moeda { background: none; color: var(--alarme); padding: 0; }
+.abandonados li.vazio { border-color: transparent; }
+
+.botoes { display: flex; flex-wrap: wrap; gap: 12px 14px; align-items: center; }
+button { min-height: 50px; padding: 0 22px; border: 2px solid var(--moeda); border-radius: 6px; background: var(--moeda); color: var(--tinta); font: 700 18px 'Familjen Grotesk', sans-serif; cursor: pointer; }
+button:hover { background: #ffe07a; }
+.perigo { background: var(--alarme); border-color: var(--alarme); } .perigo:hover { background: #ffa595; }
+.leve { background: none; color: #fff; border-color: #7fb09d; } .leve:hover { background: var(--mata-2); }
+.botoes label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+input { width: 20px; height: 20px; accent-color: var(--moeda); }
+.aviso { font-size: 20px; min-height: 3em; max-width: 60ch; }
+
+.lojas { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+article { background: var(--mata-2); border-radius: 10px; padding: 24px; min-width: 0; }
+article > p { color: #cfe4db; }
+.balanca { margin: 28px 0 22px; display: grid; grid-template-columns: 1fr 1fr; align-items: end; border-bottom: 5px solid var(--moeda); transition: transform .5s cubic-bezier(.3, 1.6, .5, 1); position: relative; }
+.balanca::after { content: ''; position: absolute; left: 50%; top: 100%; translate: -50% 5px; border: 13px solid transparent; border-bottom: 18px solid var(--moeda); border-top: 0; }
+.balanca.pende { transform: rotate(-5deg); }
+.prato { display: grid; justify-items: center; padding-bottom: 8px; }
+.prato strong { font-size: 34px; line-height: 1.2; font-variant-numeric: tabular-nums; } .prato span { font-size: 16px; }
+.moedas { min-height: 112px; display: flex; flex-direction: column; justify-content: end; gap: 3px; }
+.moedas i { width: 72px; height: 16px; border-radius: 4px; background: var(--moeda); border: 2px solid var(--moeda); }
+.moedas .pendente { background: none; border-style: dashed; }
+article .veredito { font-weight: 700; color: #fff; padding-top: 10px; } article .ruim { color: var(--alarme); }
+
+main > section:not(.palco) { padding-block: 64px 0; } main { padding-bottom: 80px; }
+.livro > p, .texto > p { margin-top: 10px; max-width: 65ch; }
+.rolagem { overflow-x: auto; margin-top: 18px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 12px 14px 12px 0; border-bottom: 1px solid var(--linha); }
+th { color: var(--apoio); font-weight: 600; font-size: 16px; }
+.valor { font-variant-numeric: tabular-nums; font-weight: 700; } .estorno .valor, .estorno td:first-child { color: #b3341d; }
+
+@media (max-width: 760px) {
+  .cadeia { grid-template-columns: repeat(4, minmax(0, 1fr)); } .cadeia li:nth-last-child(n+5) { display: none; }
+  .lojas { grid-template-columns: 1fr; gap: 16px; }
+  .botoes button { flex: 1 1 40%; padding: 0 12px; } .aviso { font-size: 18px; min-height: 4.5em; }
+  .moedas { min-height: 76px; }
+}
+@media (prefers-reduced-motion: reduce) { .balanca { transition: none; } }
