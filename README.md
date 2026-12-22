@@ -35,7 +35,7 @@ LASTRO_FALHAS=2 go test ./internal/vigia ./internal/pagador -run NoHostil -v   #
 cd contratos && forge test
 ```
 
-A página em `site/` mostra a ideia no navegador. Basta servir a pasta, por exemplo com `npx serve site`.
+A página em `site/` mostra a ideia no navegador e está em https://lastro-demo-one.vercel.app.
 
 ### O serviço
 

@@ -2,3 +2,4 @@ contratos/out/
 contratos/cache/
 bin/
 *.exe
+.vercel
